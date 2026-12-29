@@ -18,8 +18,36 @@ window.rcmail && rcmail.addEventListener('init', function (evt) {
     }, true);
 
     if (rcmail.env.action.startsWith('plugin.ispconfig3_autoreply')) {
-        $('#autoreplystarton').datetime({
-            chainTo: '#autoreplyendby'
+        var start = $('#autoreplystarton');
+        var end = $('#autoreplyendby');
+
+        // Do not chain the widgets: chaining sets the start picker's maxDate to
+        // the currently stored end date, which prevents navigating to future
+        // dates (or past years) when an old range is loaded.
+        start.datetime();
+        end.datetime();
+
+        // Keep the end date at least one day after the start date without
+        // restricting navigation in the pickers.
+        end.datetime('option', 'minDate', start.datetime('value'));
+
+        start.on('datetimechange', function (event, data) {
+            if (!data || !data.value) {
+                return;
+            }
+
+            if (end.datetime('value') < data.value) {
+                var parts = data.value.split(/[- :]/);
+                var date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
+                var pad = function (n) { return ('0' + n).slice(-2); };
+
+                date.setDate(date.getDate() + 1);
+                end.datetime('value',
+                    date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+                    ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()));
+            }
+
+            end.datetime('option', 'minDate', data.value);
         });
 
         $('input:not(:hidden)').first().focus();
